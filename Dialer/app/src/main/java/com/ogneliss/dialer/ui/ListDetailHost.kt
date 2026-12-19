@@ -1,0 +1,142 @@
+package com.ogneliss.dialer.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import com.ogneliss.dialer.ui.theme.Space
+import com.ogneliss.dialer.ui.theme.OgnelissIcons
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ogneliss.dialer.ui.adaptive.ProvidePaneLayout
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ogneliss.dialer.ui.adaptive.LayoutMode
+import com.ogneliss.dialer.ui.adaptive.LocalWindowLayout
+import com.ogneliss.dialer.ui.screens.SubscriberScreen
+import com.ogneliss.dialer.ui.components.predictiveBackScale
+
+/**
+ * Правая половина, пока запись не выбрана: значок на месте будущей
+ * карточки. Пустая панель выглядела бы недогруженным экраном.
+ *
+ * 2.1.0: без подписи «Выберите вызов, чтобы увидеть здесь карточку» —
+ * правило автора 07.11.2026, пояснений не показываем; значок остался.
+ */
+@Composable
+private fun DetailPlaceholder() {
+    Column(
+        Modifier.fillMaxSize().padding(Space.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            OgnelissIcons.Person,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(48.dp)
+        )
+    }
+}
+
+
+/**
+ * «СПИСОК — ПОДРОБНОСТИ» НА ПЛАНШЕТЕ ДЛЯ ЛЮБОГО СПИСКА С КАРТОЧКАМИ.
+ *
+ * ══════════════════════════════════════════════════════════════════════════
+ * ЗАЧЕМ ОБЩИЙ
+ * ══════════════════════════════════════════════════════════════════════════
+ * Журнал получил раскладку «список слева, карточка справа» первым.
+ * Контакты, заметки и напоминания — такие же списки, из которых
+ * открывается та же карточка абонента. Копировать раскладку четыре раза
+ * значило бы четыре места, где она однажды разойдётся.
+ *
+ * Экран-список получает функцию openCard и зовёт её, как раньше звал
+ * переход на карточку. Что она сделает — решает этот компонент:
+ * на планшете покажет карточку справа, на телефоне — перейдёт на экран
+ * карточки, как всегда.
+ *
+ * Каждая половина — со своей раскладкой по своей ширине
+ * (ProvidePaneLayout): для списка половина планшета — это раскладушка.
+ *
+ * ── enabled ────────────────────────────────────────────────────────────────
+ * false — всегда как на телефоне. Нужен контактам в режиме выбора:
+ * там касание выбирает контакт, и правая панель стояла бы пустой.
+ */
+@Composable
+internal fun ListDetailHost(
+    vm: DialerViewModel,
+    nav: androidx.navigation.NavController,
+    enabled: Boolean = true,
+    list: @Composable (openCard: (String) -> Unit) -> Unit
+) {
+    // 2.9.31 (Б2): «список + карточка» — и на раскладушке от 720 dp (было: только планшет от 840)
+    val window = LocalWindowLayout.current
+    val listDetail = enabled && (window.mode == LayoutMode.TABLET ||
+        (window.mode == LayoutMode.FOLDABLE && window.widthDp >= LIST_DETAIL_MIN_WIDTH_DP))
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // «Назад» за пальцем (2.9.38, Б3): обработчик — ниже обеих панелей, ход — карточке
+    val back = com.ogneliss.dialer.ui.components.rememberPredictiveBackProgress()
+
+    val openCard: (String) -> Unit = { key ->
+        if (listDetail) selectedKey = key
+        // Ключ кодируется: в нём бывают символы, недопустимые в маршруте
+        else nav.navigate("subscriber/" + android.net.Uri.encode(key))
+    }
+
+    if (!listDetail) {
+        list(openCard)
+    } else {
+        // Две панели — под строкой состояния, как до 1.5.8: фото карточки
+        // справа не уходит под часы, которые стоят над журналом слева
+        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                ProvidePaneLayout { list(openCard) }
+            }
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                ProvidePaneLayout {
+                    val key = selectedKey
+                    if (key == null) {
+                        DetailPlaceholder()
+                    } else {
+                        // key(): у каждого абонента своё состояние карточки —
+                        // прокрутка, открытые диалоги
+                        androidx.compose.runtime.key(key) {
+                            Box(
+                                Modifier.predictiveBackScale(
+                                    back.reader,
+                                    androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)
+                                )
+                            ) {
+                                SubscriberScreen(
+                                    groupKey = key,
+                                    vm = vm,
+                                    onOpenBlockLists = { nav.navigate("blocklists") },
+                                    onBack = { selectedKey = null },
+                                    showBack = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        /*
+         * «Назад» закрывает карточку справа (2.9.26, обзор порядка «Назад», этап 6): на телефоне
+         * карточка — отдельный экран, и «Назад» закрывает её первой; на планшете обработчика
+         * не было — «Назад» прокручивало список или сворачивало приложение, а карточка
+         * оставалась. Объявлен после обеих панелей — спрашивается раньше обработчиков списка
+         * (выбор, поиск, «наверх»), как на телефоне.
+         */
+        com.ogneliss.dialer.ui.components.PredictiveBackEffect(back, enabled = selectedKey != null) { selectedKey = null }
+    }
+}
+
+/** С какой ширины окна карточка открывается рядом со списком (2.9.31, Б2). */
+private const val LIST_DETAIL_MIN_WIDTH_DP = 720

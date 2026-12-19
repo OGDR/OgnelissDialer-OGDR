@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    2.1.0: значок раздела на главном экране (виджет 1 × 1): «SMS» со счётчиком
+    непрочитанных или «Контакты». Картинку — значок со счётчиком — рисует
+    приложение (widget/WidgetIcon.kt): форма как у значков лаунчера, размер
+    близкий к ним, без подписи (где лаунчер подписи прячет, она выделялась
+    бы). wrap_content и max — картинка не больше 64 dp и не больше ячейки.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:adjustViewBounds="true"
+        android:importantForAccessibility="no"
+        android:maxWidth="64dp"
+        android:maxHeight="64dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_shortcut_sms" />
+</FrameLayout>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Открытые компоненты / Open Source — Ogneliss Dialer</title>
+<link rel="stylesheet" href="/dialer/style.css">
+<link rel="icon" href="/dialer/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/dialer/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/dialer/apple-touch-icon.png">
+<link rel="stylesheet" href="/dialer/lang.css">
+<style>
+.lang-section { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 2px solid rgba(255, 255, 255, 0.08); }
+
+</style>
+</head>
+<body>
+<main>
+
+<!-- Переключатель языка -->
+<!--
+  Шапка страницы: возврат к списку документов и выбор языка.
+
+  Прилипает к верху при прокрутке (position: sticky). Документы
+  длинные — политика занимает несколько экранов, — и возврат
+  в конце страницы означал бы: дочитал до середины, передумал,
+  листай до низа. Теперь выход виден всегда.
+
+  Подпись возврата переводится скриптом: шапка стоит вне языковых
+  блоков, четырёх копий у неё нет.
+-->
+<header class="page-bar">
+  <a href="/dialer" class="back" data-back><span aria-hidden="true">←</span> <span class="back-label">Назад к документам</span></a>
+  <div class="lang-switcher"></div>
+</header>
+
+<!-- Русская версия -->
+<div id="lang-ru">
+
+<h1>Открытые компоненты</h1>
+
+<h2>Само приложение</h2>
+
+<p><strong>Ogneliss Dialer</strong> — программа с открытым исходным кодом, <a href="/dialer/eula">лицензия Apache 2.0</a>.<br>
+Copyright © 2026 Ермишин Олег Андреевич / Ermishin Oleg</p>
+
+<p><strong>Исходный код:</strong> <a href="https://github.com/oedante/OgnelissDialer">github.com/oedante/OgnelissDialer</a><br>
+<strong>Контакт:</strong> <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<p>Пользоваться, изменять и распространять приложение можно свободно, в том числе в коммерческих целях, — приложив текст лицензии и сохранив уведомления об авторском праве и текст NOTICE. До версии 1.5.7 приложение распространялось по проприетарной лицензии; она заменена лицензией Apache 2.0.</p>
+
+<p><strong>Уведомление (NOTICE)</strong>, которое сохраняют все, кто распространяет код проекта или основанные на нём версии:<br>«С использованием открытого проекта Ogneliss Dialer от Ермишина Олега Андреевича».</p>
+
+<hr>
+
+<h2>Сторонние компоненты</h2>
+
+<p>Приложение использует библиотеки с открытым исходным кодом. Их лицензии требуют указания авторства, и это указание приведено ниже.</p>
+
+<h3>Apache License 2.0</h3>
+
+<p>Следующие компоненты распространяются под лицензией Apache 2.0:</p>
+
+<ul class="lib-list">
+  <li><strong>AndroidX</strong> (Core, AppCompat, Lifecycle, Activity, Navigation, Room, DataStore, WorkManager, Window, SplashScreen, Compose) — © The Android Open Source Project</li>
+  <li><strong>Kotlin и Kotlin Coroutines</strong> — © JetBrains s.r.o.</li>
+  <li><strong>Dagger Hilt</strong> — © Google LLC</li>
+  <li><strong>libphonenumber</strong> — © Google LLC</li>
+  <li><strong>Coil</strong> — © Coil Contributors</li>
+  <li><strong>Accompanist</strong> — © The Android Open Source Project</li>
+  <li><strong>ZXing (QR-коды)</strong> — © ZXing authors</li>
+  <li><strong>Material Symbols (иконки)</strong> — © Google LLC</li>
+  <li><strong>Roboto (шрифт)</strong> — © Google Inc.</li>
+</ul>
+
+<p><strong>Полный текст лицензии:</strong> <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank">https://www.apache.org/licenses/LICENSE-2.0</a></p>
+
+<h3>Условия Apache 2.0, которые мы соблюдаем</h3>
+
+<ol>
+  <li><strong>Указание авторства</strong> — приведено выше и продублировано в приложении в разделе «О приложении».</li>
+  <li><strong>Указание на изменения</strong> — изменений в исходный код библиотек не вносилось.</li>
+  <li><strong>Сохранение уведомлений о лицензии</strong> — уведомления сохранены.</li>
+</ol>
+
+<p>Библиотеки остаются собственностью их правообладателей и распространяются на условиях указанных лицензий. Лицензия Apache 2.0 приложения на них не распространяется.</p>
+
+<hr>
+
+<h2>Данные</h2>
+
+<p>Справочник операторов и регионов собран из открытых выгрузок Реестра российской системы и плана нумерации (Россвязь).</p>
+
+<hr>
+
+<h2>Название и значок</h2>
+
+<p>Лицензия Apache 2.0 не передаёт прав на название «Ogneliss» и значок приложения. Неизменённое приложение можно распространять под его названием; изменённые версии — под другим названием и со своим значком. Подробнее — на странице <a href="/dialer/eula">лицензии</a>.</p>
+
+<p>Android, Google Play и связанные обозначения — товарные знаки Google LLC.</p>
+
+</div><!-- /lang-ru -->
+
+<!-- Английская версия -->
+<div id="lang-en" style="display:none;">
+
+<h1>Open Source Components</h1>
+
+<h2>The app itself</h2>
+
+<p><strong>Ogneliss Dialer</strong> is open source software under the <a href="/dialer/eula">Apache License 2.0</a>.<br>
+Copyright © 2026 Ermishin Oleg</p>
+
+<p><strong>Source code:</strong> <a href="https://github.com/oedante/OgnelissDialer">github.com/oedante/OgnelissDialer</a><br>
+<strong>Contact:</strong> <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<p>You may use, change and distribute the app freely, including commercially, as long as you include the license text and keep the copyright notices and the NOTICE text. Before version 1.5.7 the app was distributed under a proprietary license, which has been replaced by the Apache License 2.0.</p>
+
+<p><strong>The NOTICE</strong> that everyone who distributes the project’s code or versions based on it keeps:<br>“Uses the open source project Ogneliss Dialer by Oleg Ermishin.”</p>
+
+<hr>
+
+<h2>Third-party Components</h2>
+
+<p>The Application uses open source libraries. Their licenses require attribution, and this attribution is provided below.</p>
+
+<h3>Apache License 2.0</h3>
+
+<p>The following components are distributed under the Apache 2.0 license:</p>
+
+<ul class="lib-list">
+  <li><strong>AndroidX</strong> (Core, AppCompat, Lifecycle, Activity, Navigation, Room, DataStore, WorkManager, Window, SplashScreen, Compose) — © The Android Open Source Project</li>
+  <li><strong>Kotlin and Kotlin Coroutines</strong> — © JetBrains s.r.o.</li>
+  <li><strong>Dagger Hilt</strong> — © Google LLC</li>
+  <li><strong>libphonenumber</strong> — © Google LLC</li>
+  <li><strong>Coil</strong> — © Coil Contributors</li>
+  <li><strong>Accompanist</strong> — © The Android Open Source Project</li>
+  <li><strong>ZXing (QR codes)</strong> — © ZXing authors</li>
+  <li><strong>Material Symbols (icons)</strong> — © Google LLC</li>
+  <li><strong>Roboto (font)</strong> — © Google Inc.</li>
+</ul>
+
+<p><strong>Full license text:</strong> <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank">https://www.apache.org/licenses/LICENSE-2.0</a></p>
+
+<h3>Apache 2.0 terms we comply with</h3>
+
+<ol>
+  <li><strong>Attribution</strong> — provided above and duplicated in the Application in the "About" section.</li>
+  <li><strong>Notice of changes</strong> — no changes were made to the source code of the libraries.</li>
+  <li><strong>Retention of license notices</strong> — notices are retained.</li>
+</ol>
+
+<p>The libraries remain the property of their copyright holders and are distributed under the terms of the specified licenses. The app’s Apache License 2.0 does not apply to them.</p>
+
+<hr>
+
+<h2>Data</h2>
+
+<p>The operator and region directory is built from the open exports of the Russian numbering plan registry (Rossvyaz).</p>
+
+<hr>
+
+<h2>Name and icon</h2>
+
+<p>The Apache License 2.0 does not grant rights to the name “Ogneliss” or to the app icon. The unmodified app may be shared under its name; modified versions should use a different name and their own icon. See the <a href="/dialer/eula">license page</a>.</p>
+
+<p>Android, Google Play and related marks are trademarks of Google LLC.</p>
+
+</div><!-- /lang-en -->
+
+<!-- Немецкая версия -->
+<div id="lang-de" style="display:none;">
+<h1>Open-Source-Komponenten</h1>
+
+<h2>Die App selbst</h2>
+
+<p><strong>Ogneliss Dialer</strong> ist Open-Source-Software unter der <a href="/dialer/eula">Apache-Lizenz 2.0</a>.<br>
+Copyright © 2026 Ermishin Oleg</p>
+
+<p><strong>Quellcode:</strong> <a href="https://github.com/oedante/OgnelissDialer">github.com/oedante/OgnelissDialer</a><br>
+<strong>Kontakt:</strong> <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<p>Sie dürfen die App frei nutzen, ändern und weitergeben, auch kommerziell, sofern Sie den Lizenztext beifügen und die Urheberrechtshinweise sowie den NOTICE-Text beibehalten. Bis Version 1.5.7 wurde die App unter einer proprietären Lizenz verbreitet; sie wurde durch die Apache-Lizenz 2.0 ersetzt.</p>
+
+<p><strong>Der Hinweis (NOTICE)</strong>, den alle beibehalten, die den Code des Projekts oder darauf basierende Versionen verbreiten:<br>„Uses the open source project Ogneliss Dialer by Oleg Ermishin.“ (Verwendet das Open-Source-Projekt Ogneliss Dialer von Oleg Ermishin.)</p>
+
+<hr>
+
+<h2>Komponenten von Drittanbietern</h2>
+
+<p>Die Anwendung verwendet quelloffene Bibliotheken. Deren Lizenzen verlangen eine Nennung, die nachstehend erfolgt.</p>
+
+<h3>Apache License 2.0</h3>
+
+<p>Die folgenden Komponenten stehen unter der Apache-2.0-Lizenz:</p>
+
+<ul class="lib-list">
+  <li><strong>AndroidX</strong> (Core, AppCompat, Lifecycle, Activity, Navigation, Room, DataStore, WorkManager, Window, SplashScreen, Compose) — © The Android Open Source Project</li>
+  <li><strong>Kotlin and Kotlin Coroutines</strong> — © JetBrains s.r.o.</li>
+  <li><strong>Dagger Hilt</strong> — © Google LLC</li>
+  <li><strong>libphonenumber</strong> — © Google LLC</li>
+  <li><strong>Coil</strong> — © Coil Contributors</li>
+  <li><strong>Accompanist</strong> — © The Android Open Source Project</li>
+  <li><strong>ZXing (QR-Codes)</strong> — © ZXing authors</li>
+  <li><strong>Material Symbols (Symbole)</strong> — © Google LLC</li>
+  <li><strong>Roboto (Schriftart)</strong> — © Google Inc.</li>
+</ul>
+
+<p><strong>Vollständiger Lizenztext:</strong> <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank">https://www.apache.org/licenses/LICENSE-2.0</a></p>
+
+<h3>Bedingungen der Apache 2.0, die wir einhalten</h3>
+
+<ol>
+  <li><strong>Nennung</strong> — oben aufgeführt und in der Anwendung im Abschnitt „Über die App“ wiederholt.</li>
+  <li><strong>Hinweis auf Änderungen</strong> — am Quellcode der Bibliotheken wurden keine Änderungen vorgenommen.</li>
+  <li><strong>Beibehaltung der Lizenzhinweise</strong> — die Hinweise bleiben erhalten.</li>
+</ol>
+
+<p>Die Bibliotheken bleiben Eigentum ihrer Rechteinhaber und werden zu den Bedingungen der genannten Lizenzen verbreitet. Die Apache-Lizenz 2.0 der App gilt für sie nicht.</p>
+
+<hr>
+
+<h2>Daten</h2>
+
+<p>Das Verzeichnis der Netzbetreiber und Regionen wird aus den offenen Exporten des russischen Nummerierungsplan-Registers (Rossvyaz) erstellt.</p>
+
+<hr>
+
+<h2>Name und Symbol</h2>
+
+<p>Die Apache-Lizenz 2.0 räumt keine Rechte am Namen „Ogneliss“ und am App-Symbol ein. Die unveränderte App darf unter ihrem Namen weitergegeben werden; veränderte Versionen verwenden bitte einen anderen Namen und ein eigenes Symbol. Siehe die <a href="/dialer/eula">Lizenzseite</a>.</p>
+
+<p>Android, Google Play und zugehörige Marken sind Marken von Google LLC.</p>
+
+</div><!-- /lang-de -->
+
+<!-- Французская версия -->
+<div id="lang-fr" style="display:none;">
+<h1>Composants open source</h1>
+
+<h2>L’application elle-même</h2>
+
+<p><strong>Ogneliss Dialer</strong> est un logiciel open source sous <a href="/dialer/eula">licence Apache 2.0</a>.<br>
+Copyright © 2026 Ermishin Oleg</p>
+
+<p><strong>Code source :</strong> <a href="https://github.com/oedante/OgnelissDialer">github.com/oedante/OgnelissDialer</a><br>
+<strong>Contact :</strong> <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<p>Vous pouvez utiliser, modifier et distribuer l’application librement, y compris à des fins commerciales, à condition de joindre le texte de la licence et de conserver les avis de droit d’auteur ainsi que le texte NOTICE. Jusqu’à la version 1.5.7, l’application était distribuée sous une licence propriétaire, remplacée par la licence Apache 2.0.</p>
+
+<p><strong>L’avis (NOTICE)</strong> que conservent tous ceux qui distribuent le code du projet ou des versions qui en sont dérivées :<br>« Uses the open source project Ogneliss Dialer by Oleg Ermishin. » (Utilise le projet open source Ogneliss Dialer d’Oleg Ermishin.)</p>
+
+<hr>
+
+<h2>Composants tiers</h2>
+
+<p>L’application utilise des bibliothèques open source. Leurs licences exigent une attribution, fournie ci-dessous.</p>
+
+<h3>Apache License 2.0</h3>
+
+<p>Les composants suivants sont distribués sous licence Apache 2.0 :</p>
+
+<ul class="lib-list">
+  <li><strong>AndroidX</strong> (Core, AppCompat, Lifecycle, Activity, Navigation, Room, DataStore, WorkManager, Window, SplashScreen, Compose) — © The Android Open Source Project</li>
+  <li><strong>Kotlin and Kotlin Coroutines</strong> — © JetBrains s.r.o.</li>
+  <li><strong>Dagger Hilt</strong> — © Google LLC</li>
+  <li><strong>libphonenumber</strong> — © Google LLC</li>
+  <li><strong>Coil</strong> — © Coil Contributors</li>
+  <li><strong>Accompanist</strong> — © The Android Open Source Project</li>
+  <li><strong>ZXing (codes QR)</strong> — © ZXing authors</li>
+  <li><strong>Material Symbols (icônes)</strong> — © Google LLC</li>
+  <li><strong>Roboto (police)</strong> — © Google Inc.</li>
+</ul>
+
+<p><strong>Texte complet de la licence :</strong> <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank">https://www.apache.org/licenses/LICENSE-2.0</a></p>
+
+<h3>Conditions Apache 2.0 que nous respectons</h3>
+
+<ol>
+  <li><strong>Attribution</strong> — indiquée ci-dessus et reprise dans l’application, section « À propos ».</li>
+  <li><strong>Mention des modifications</strong> — aucune modification n’a été apportée au code source des bibliothèques.</li>
+  <li><strong>Conservation des mentions de licence</strong> — les mentions sont conservées.</li>
+</ol>
+
+<p>Les bibliothèques restent la propriété de leurs titulaires de droits et sont distribuées selon les conditions des licences indiquées. La licence Apache 2.0 de l’application ne s’applique pas à elles.</p>
+
+<hr>
+
+<h2>Données</h2>
+
+<p>L’annuaire des opérateurs et des régions est construit à partir des exports ouverts du registre russe du plan de numérotation (Rossvyaz).</p>
+
+<hr>
+
+<h2>Nom et icône</h2>
+
+<p>La licence Apache 2.0 n’accorde aucun droit sur le nom « Ogneliss » ni sur l’icône de l’application. L’application non modifiée peut être partagée sous son nom ; les versions modifiées doivent utiliser un autre nom et leur propre icône. Voir la page de la <a href="/dialer/eula">licence</a>.</p>
+
+<p>Android, Google Play et les marques associées sont des marques de Google LLC.</p>
+
+</div><!-- /lang-fr -->
+
+
+<script src="/dialer/lang.js" defer></script>
+
+</main>
+</body>
+</html>

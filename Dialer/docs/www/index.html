@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  ══════════════════════════════════════════════════════════════════════
+  ДЛЯ ПОИСКОВИКОВ И ССЫЛОК В МЕССЕНДЖЕРАХ
+  ══════════════════════════════════════════════════════════════════════
+  title и description — то, что Яндекс и Google показывают в выдаче.
+  Прежде был только title «Ogneliss Dialer» и никакого описания:
+  поисковик подставлял случайный кусок страницы.
+
+  canonical — один адрес страницы: /dialer, /dialer/ и /dialer/?utm=…
+  поисковик считает одной страницей, а не дублями.
+
+  hreflang — языковые версии. Страница одна, язык переключает lang.js;
+  для поисковика у каждого языка свой адрес: /dialer/?lang=en и т. д.
+  (lang.js понимает этот параметр). Русский — основной и «по умолчанию».
+
+  og:* — карточка ссылки в Telegram, WhatsApp, ВКонтакте: название,
+  описание и значок вместо голого адреса.
+
+  JSON-LD — описание приложения по schema.org: поисковик понимает,
+  что это приложение для Android, бесплатное, и где его скачать.
+-->
+<title>Ogneliss Dialer — приложение для звонков на Android без интернета</title>
+<meta name="description" content="Номеронабиратель для Android, который работает только на телефоне: без доступа в интернет, без рекламы. T9-поиск, заметки к номерам, напоминания перезвонить, защита от спама, две SIM-карты.">
+<link rel="canonical" href="https://ogneliss.ru/dialer/">
+<link rel="alternate" hreflang="ru" href="https://ogneliss.ru/dialer/">
+<link rel="alternate" hreflang="en" href="https://ogneliss.ru/dialer/?lang=en">
+<link rel="alternate" hreflang="de" href="https://ogneliss.ru/dialer/?lang=de">
+<link rel="alternate" hreflang="fr" href="https://ogneliss.ru/dialer/?lang=fr">
+<link rel="alternate" hreflang="x-default" href="https://ogneliss.ru/dialer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Огнелисс">
+<meta property="og:title" content="Ogneliss Dialer — приложение для звонков без интернета">
+<meta property="og:description" content="T9-поиск, заметки к номерам, напоминания, защита от спама. Без рекламы, без доступа в интернет, с открытым кодом.">
+<meta property="og:url" content="https://ogneliss.ru/dialer/">
+<meta property="og:image" content="https://ogneliss.ru/dialer/app-icon.png">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1F2329">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MobileApplication",
+  "name": "Ogneliss Dialer",
+  "operatingSystem": "Android 8.0+",
+  "applicationCategory": "CommunicationApplication",
+  "description": "Приложение для звонков на Android без доступа в интернет: T9-поиск, заметки к номерам, напоминания перезвонить, защита от спама, две SIM-карты.",
+  "url": "https://ogneliss.ru/dialer/",
+  "downloadUrl": "https://play.google.com/store/apps/details?id=com.ogneliss.dialer",
+  "installUrl": "https://play.google.com/store/apps/details?id=com.ogneliss.dialer",
+  "image": "https://ogneliss.ru/dialer/app-icon.png",
+  "inLanguage": [
+    "ru",
+    "en",
+    "de",
+    "fr"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "RUB"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Ермишин Олег Андреевич",
+    "email": "oedante@gmail.com"
+  }
+}
+</script>
+<link rel="stylesheet" href="/dialer/style.css">
+<link rel="icon" href="/dialer/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/dialer/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/dialer/apple-touch-icon.png">
+<link rel="stylesheet" href="/dialer/lang.css">
+<style>
+
+/* Кнопка Google Play */
+.google-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 8px 18px;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+  margin: 0.25rem 0 0.75rem 0;
+}
+.google-play-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #FDBF03;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(253, 191, 3, 0.15);
+}
+.google-play-btn svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.google-play-btn .btn-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.google-play-btn .btn-text small {
+  font-size: 0.6rem;
+  opacity: 0.6;
+  font-weight: 400;
+}
+.google-play-btn .btn-text span {
+  font-size: 0.9rem;
+}
+/*
+ * QR-КОД НА СТРАНИЦУ В GOOGLE PLAY.
+ *
+ * Для тех, кто открыл сайт на компьютере: навёл камеру телефона —
+ * и сразу на странице приложения в магазине, без набора адреса.
+ *
+ * На телефоне и планшете QR прячется (pointer: coarse — сенсорный
+ * экран): отсканировать собственный экран нельзя, а кнопка выше
+ * и так ведёт в магазин одним касанием.
+ *
+ * Код тёмный на белом, с полем вокруг: камерам нужен контраст
+ * и «тихая зона», на тёмном фоне страницы светлые модули читаются хуже.
+ */
+.play-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0.5rem 0 1.25rem 0;
+}
+.play-qr img {
+  width: 160px;
+  height: 160px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 16px;
+}
+.play-qr p {
+  margin: 0;
+  max-width: 260px;
+  font-size: 0.8rem;
+  opacity: 0.7;
+  text-align: center;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .play-qr { display: none; }
+}
+/* Возможности: список без маркеров-точек, с отступом между пунктами —
+   длинные строки читаются как абзацы, а не как сплошной текст */
+.features { padding-left: 1.1rem; }
+.features li { margin: 0.35rem 0; line-height: 1.45; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- Переключатель языка -->
+<!--
+  Шапка страницы: возврат к списку документов и выбор языка.
+
+  Прилипает к верху при прокрутке (position: sticky). Документы
+  длинные — политика занимает несколько экранов, — и возврат
+  в конце страницы означал бы: дочитал до середины, передумал,
+  листай до низа. Теперь выход виден всегда.
+
+  Подпись возврата переводится скриптом: шапка стоит вне языковых
+  блоков, четырёх копий у неё нет.
+-->
+<header class="page-bar">
+  <div class="lang-switcher"></div>
+</header>
+
+<!-- Русская версия -->
+<div id="lang-ru">
+
+<div class="logo">
+  <img src="/dialer/logo.svg" width="80" height="80" alt="Огнелисс">
+</div>
+
+<h1><span class="fire">Огне</span><span class="gray">лисс</span> Dialer</h1>
+<p class="lead">Приложение для набора номера (dialer) для Android</p>
+
+<!-- Кнопка Google Play -->
+<a href="https://play.google.com/store/apps/details?id=com.ogneliss.dialer" target="_blank" rel="noopener" class="google-play-btn">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#FDBF03">
+    <path d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/>
+  </svg>
+  <span class="btn-text">
+    <small>Доступно в</small>
+    <span>Google Play</span>
+  </span>
+</a>
+
+<div class="play-qr">
+  <img src="/dialer/qr-google-play.svg" width="160" height="160" alt="QR-код: Ogneliss Dialer в Google Play">
+  <p>Наведите камеру телефона — откроется страница приложения в Google Play</p>
+</div>
+
+<h2>Возможности</h2>
+<ul class="features">
+  <li>Работает только на телефоне: у приложения нет доступа в интернет — это видно в свойствах установленного приложения</li>
+  <li>Журнал и контакты — соседи: переключаются одной кнопкой на нижней панели, долгое нажатие открывает все разделы</li>
+  <li>Поиск по имени, номеру и заметке; T9 по кириллице и латинице сразу, быстрый набор на цифрах 2–9</li>
+  <li>Журнал с группировкой по дням и фильтрами; закреплённые контакты — со звонками с любого их номера</li>
+  <li>Свайпы и долгое нажатие: до трёх действий свайпом, остальное — карточкой; удалённое из журнала возвращается кнопкой «Отменить»</li>
+  <li>Карточка контакта: касание номера — звонок, «Написать» в SMS или мессенджер, почта, история вызовов по дням; кнопки — внизу, под большим пальцем</li>
+  <li>Экран вызова: фото или живой фон во весь экран, кнопки прямо на нём; ответ сдвигом — по желанию</li>
+  <li>Автодозвон: «Занято» или не берут трубку — экран вызова предложит дозваниваться; экстренные номера не повторяются</li>
+  <li>Название организации от оператора («маркировка звонков») — на экране вызова, в журнале и карточке</li>
+  <li>Памятка о мошенниках: в долгом разговоре с незнакомым номером — одно напоминание о кодах из SMS</li>
+  <li>Оператор и регион незнакомого номера — без интернета</li>
+  <li>Заметки к любому номеру и напоминания перезвонить; напоминания на сегодня — полосой над журналом</li>
+  <li>Защита от спама: белый и чёрный списки, маски номеров, отметки «спам» и «мошенники»; тихие часы — ночью незнакомые звонят без звука, повторный звонок за 15 минут — со звуком</li>
+  <li>Свой редактор контактов: имя, номера, почта, работа, день рождения и фото — без перехода в системные «Контакты»</li>
+  <li>Сообщения (2.0): SMS прямо в диалере, по желанию — приложение SMS по умолчанию с перепиской и MMS; раздел «SMS» на нижней панели со свайпами, как в журнале; код из SMS — кнопкой «Копировать», без интернета</li>
+  <li>Две SIM-карты: выбор карты долгим нажатием на любую кнопку звонка или SMS, метка «тот же оператор», память выбора для номера</li>
+  <li>Вопросы и ответы — прямо в приложении: кнопка под ответом открывает нужную настройку</li>
+  <li>Планшеты и раскладушки: журнал и карточка рядом, боковая навигация</li>
+  <li>Без рекламы, подписок и платных функций</li>
+  <li>Открытый исходный код (лицензия Apache 2.0): каждое обещание о данных можно проверить по <a href="https://github.com/oedante/OgnelissDialer">коду на GitHub</a></li>
+</ul>
+
+<h2>Документы</h2>
+<ul>
+  <li><a href="/dialer/faq">Вопросы и ответы</a></li>
+  <li><a href="/dialer/privacy">Политика конфиденциальности</a></li>
+  <li><a href="/dialer/eula">Лицензия (Apache 2.0)</a></li>
+  <li><a href="/dialer/terms">Условия использования</a></li>
+  <li><a href="/dialer/licenses">Открытые компоненты</a></li>
+  <li><a href="https://github.com/oedante/OgnelissDialer">Исходный код на GitHub</a></li>
+</ul>
+
+<h2>Контакт</h2>
+<p>По вопросам работы приложения: <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<footer>
+<p><a href="/">Все приложения Огнелисс</a> · <a href="/mail/">Ogneliss Mail</a></p>
+<p>© 2026 Ермишин Олег Андреевич</p>
+</footer>
+
+</div><!-- /lang-ru -->
+
+<!-- Английская версия -->
+<div id="lang-en" style="display:none;">
+
+<div class="logo">
+  <img src="/dialer/logo.svg" width="80" height="80" alt="Огнелисс">
+</div>
+
+<h1><span class="fire">Ogneliss</span> Dialer</h1>
+<p class="lead">A phone dialer application for Android</p>
+
+<!-- Google Play Button -->
+<a href="https://play.google.com/store/apps/details?id=com.ogneliss.dialer" target="_blank" rel="noopener" class="google-play-btn">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#FDBF03">
+    <path d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/>
+  </svg>
+  <span class="btn-text">
+    <small>Available on</small>
+    <span>Google Play</span>
+  </span>
+</a>
+
+<div class="play-qr">
+  <img src="/dialer/qr-google-play.svg" width="160" height="160" alt="QR code: Ogneliss Dialer on Google Play">
+  <p>Point your phone camera here to open the app on Google Play</p>
+</div>
+
+<h2>Features</h2>
+<ul class="features">
+  <li>Works only on your phone: the app has no internet access — you can check this in the installed app details</li>
+  <li>Call log and contacts as neighbours: one button on the bottom bar switches between them, a long press opens all sections</li>
+  <li>Search by name, number and note; T9 in Cyrillic and Latin at once, speed dial on digits 2–9</li>
+  <li>Call log grouped by day, with filters; pinned contacts — with calls from any of their numbers</li>
+  <li>Swipes and long press: up to three actions by swipe, the rest on a card; a deleted entry comes back with “Undo”</li>
+  <li>Contact card: tap a number to call, “Message” via SMS or a messenger, email, call history by day; buttons at the bottom, within thumb reach</li>
+  <li>Call screen: photo or live background full screen, buttons right on it; answer by sliding if you like</li>
+  <li>Auto redial: when the line is busy or nobody answers, the call screen offers to keep trying; emergency numbers are never redialed</li>
+  <li>Company name sent by your carrier — on the call screen, in the call log and on the contact card</li>
+  <li>Fraud reminder: in a long call with an unknown number — one reminder about SMS codes</li>
+  <li>Carrier and region of an unknown number — offline</li>
+  <li>Notes for any number and call-back reminders; today’s reminders in a strip above the call log</li>
+  <li>Spam protection: allow and block lists, number masks, spam and fraud marks; quiet hours — at night unknown numbers ring silently, a repeat call within 15 minutes rings</li>
+  <li>Built-in contact editor: name, numbers, email, work, birthday and photo — without leaving the app</li>
+  <li>Messages (2.0): SMS right in the dialer, or make it your default SMS app with conversations and MMS; an SMS section on the bottom bar with the same swipes as the call log; codes from SMS with one “Copy” tap, no internet</li>
+  <li>Dual SIM: long-press any call or SMS button to pick the card, a “same carrier” mark, remembered choice per number</li>
+  <li>Questions and answers right in the app: the button under an answer opens the setting it is about</li>
+  <li>Tablets and foldables: call log and contact card side by side, side navigation</li>
+  <li>No ads, no subscriptions, no paid features</li>
+  <li>Open source (Apache License 2.0): every promise about your data can be checked against the <a href="https://github.com/oedante/OgnelissDialer">code on GitHub</a></li>
+</ul>
+
+<h2>Documents</h2>
+<ul>
+  <li><a href="/dialer/faq">Questions and answers</a></li>
+  <li><a href="/dialer/privacy">Privacy Policy</a></li>
+  <li><a href="/dialer/eula">License (Apache 2.0)</a></li>
+  <li><a href="/dialer/terms">Terms of Use</a></li>
+  <li><a href="/dialer/licenses">Open Source Components</a></li>
+  <li><a href="https://github.com/oedante/OgnelissDialer">Source code on GitHub</a></li>
+</ul>
+
+<h2>Contact</h2>
+<p>For questions about the application: <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<footer>
+<p><a href="/">All Ogneliss apps</a> · <a href="/mail/">Ogneliss Mail</a></p>
+<p>© 2026 Ermishin Oleg Andreevich</p>
+</footer>
+
+</div><!-- /lang-en -->
+
+<!-- Немецкая версия -->
+<div id="lang-de" style="display:none;">
+
+<div class="logo">
+  <img src="/dialer/logo.svg" width="80" height="80" alt="Огнелисс">
+</div>
+
+<h1><span class="fire">Ogneliss</span> Dialer</h1>
+<p class="lead">Eine Telefon-App für Android</p>
+
+<a href="https://play.google.com/store/apps/details?id=com.ogneliss.dialer" target="_blank" rel="noopener" class="google-play-btn">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#FDBF03">
+    <path d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/>
+  </svg>
+  <span class="btn-text">
+    <small>Erhältlich bei</small>
+    <span>Google Play</span>
+  </span>
+</a>
+
+<div class="play-qr">
+  <img src="/dialer/qr-google-play.svg" width="160" height="160" alt="QR-Code: Ogneliss Dialer bei Google Play">
+  <p>Richten Sie die Handykamera hierauf, um die App bei Google Play zu öffnen</p>
+</div>
+
+<h2>Funktionen</h2>
+<ul class="features">
+  <li>Arbeitet nur auf dem Telefon: Die App hat keinen Internetzugriff — prüfbar in den Details der installierten App</li>
+  <li>Anrufliste und Kontakte als Nachbarn: Eine Taste der unteren Leiste wechselt zwischen ihnen, langes Drücken öffnet alle Bereiche</li>
+  <li>Suche nach Name, Nummer und Notiz; T9 in kyrillischer und lateinischer Schrift zugleich, Kurzwahl auf 2–9</li>
+  <li>Anrufliste nach Tagen gruppiert, mit Filtern; angeheftete Kontakte — mit Anrufen von jeder ihrer Nummern</li>
+  <li>Wischgesten und langes Drücken: bis zu drei Aktionen per Wischen, der Rest auf einer Karte; Gelöschtes kommt mit „Rückgängig“ zurück</li>
+  <li>Kontaktkarte: Nummer antippen zum Anrufen, „Schreiben“ per SMS oder Messenger, E-Mail, Anrufverlauf nach Tagen; Tasten unten, in Daumenreichweite</li>
+  <li>Anrufbildschirm: Foto oder lebendiger Hintergrund im Vollbild, Tasten direkt darauf; Annehmen durch Schieben nach Wunsch</li>
+  <li>Wahlwiederholung: Bei „Besetzt“ oder ohne Antwort bietet der Anrufbildschirm weitere Versuche an; Notrufnummern werden nie wiederholt</li>
+  <li>Firmenname vom Netzbetreiber — auf dem Anrufbildschirm, in der Anrufliste und auf der Kontaktkarte</li>
+  <li>Betrugshinweis: Bei einem langen Gespräch mit einer unbekannten Nummer — ein Hinweis zu SMS-Codes</li>
+  <li>Anbieter und Region unbekannter Nummern — offline</li>
+  <li>Notizen zu jeder Nummer und Rückruf-Erinnerungen; die Erinnerungen für heute als Leiste über der Anrufliste</li>
+  <li>Spamschutz: Erlaubt- und Sperrlisten, Nummernmasken, Markierungen „Spam“ und „Betrug“; Ruhezeit — nachts klingeln unbekannte Nummern lautlos, ein erneuter Anruf binnen 15 Minuten klingelt</li>
+  <li>Eigener Kontakteditor: Name, Nummern, E-Mail, Arbeit, Geburtstag und Foto — ohne die App zu verlassen</li>
+  <li>Nachrichten (2.0): SMS direkt im Dialer oder als Standard-SMS-App mit Unterhaltungen und MMS; SMS-Bereich in der unteren Leiste mit denselben Wischgesten wie die Anrufliste; Codes aus SMS per „Kopieren“, ohne Internet</li>
+  <li>Dual-SIM: Karte per langem Drücken auf jede Anruf- oder SMS-Taste wählen, Hinweis „gleicher Anbieter“, gemerkte Wahl pro Nummer</li>
+  <li>Fragen und Antworten direkt in der App: Die Taste unter einer Antwort öffnet die passende Einstellung</li>
+  <li>Tablets und Faltgeräte: Anrufliste und Kontaktkarte nebeneinander</li>
+  <li>Keine Werbung, keine Abos, keine kostenpflichtigen Funktionen</li>
+  <li>Offener Quellcode (Apache-Lizenz 2.0): Jedes Versprechen zu Ihren Daten lässt sich am <a href="https://github.com/oedante/OgnelissDialer">Code auf GitHub</a> überprüfen</li>
+</ul>
+
+<h2>Dokumente</h2>
+<ul>
+  <li><a href="/dialer/faq">Fragen und Antworten</a></li>
+  <li><a href="/dialer/privacy">Datenschutzerklärung</a></li>
+  <li><a href="/dialer/eula">Lizenz (Apache 2.0)</a></li>
+  <li><a href="/dialer/terms">Nutzungsbedingungen</a></li>
+  <li><a href="/dialer/licenses">Open-Source-Komponenten</a></li>
+  <li><a href="https://github.com/oedante/OgnelissDialer">Quellcode auf GitHub</a></li>
+</ul>
+
+<h2>Kontakt</h2>
+<p>Bei Fragen zur Anwendung: <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<footer>
+<p><a href="/">Alle Ogneliss-Apps</a> · <a href="/mail/">Ogneliss Mail</a></p>
+<p>© 2026 Ermishin Oleg Andreevich</p>
+</footer>
+
+</div><!-- /lang-de -->
+
+<!-- Французская версия -->
+<div id="lang-fr" style="display:none;">
+
+<div class="logo">
+  <img src="/dialer/logo.svg" width="80" height="80" alt="Огнелисс">
+</div>
+
+<h1><span class="fire">Ogneliss</span> Dialer</h1>
+<p class="lead">Une application de téléphone pour Android</p>
+
+<a href="https://play.google.com/store/apps/details?id=com.ogneliss.dialer" target="_blank" rel="noopener" class="google-play-btn">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#FDBF03">
+    <path d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/>
+  </svg>
+  <span class="btn-text">
+    <small>Disponible sur</small>
+    <span>Google Play</span>
+  </span>
+</a>
+
+<div class="play-qr">
+  <img src="/dialer/qr-google-play.svg" width="160" height="160" alt="QR code : Ogneliss Dialer sur Google Play">
+  <p>Visez avec l’appareil photo du téléphone pour ouvrir l’application sur Google Play</p>
+</div>
+
+<h2>Fonctionnalités</h2>
+<ul class="features">
+  <li>Fonctionne uniquement sur le téléphone : l’application n’a pas accès à Internet — vérifiable dans les détails de l’application installée</li>
+  <li>Journal et contacts en voisins : un bouton de la barre du bas passe de l’un à l’autre, un appui long ouvre toutes les sections</li>
+  <li>Recherche par nom, numéro et note ; T9 en cyrillique et en latin à la fois, numérotation rapide sur 2–9</li>
+  <li>Journal groupé par jour, avec filtres ; contacts épinglés — avec les appels de tous leurs numéros</li>
+  <li>Balayages et appui long : jusqu’à trois actions par balayage, le reste sur une carte ; une entrée supprimée revient avec « Annuler »</li>
+  <li>Fiche du contact : toucher un numéro pour appeler, « Écrire » par SMS ou messagerie, e-mail, historique par jour ; boutons en bas, à portée du pouce</li>
+  <li>Écran d’appel : photo ou fond animé en plein écran, boutons posés dessus ; réponse en faisant glisser, au choix</li>
+  <li>Rappel automatique : si c’est occupé ou sans réponse, l’écran d’appel propose de réessayer ; les numéros d’urgence ne sont jamais rappelés</li>
+  <li>Nom de l’entreprise transmis par l’opérateur — sur l’écran d’appel, dans le journal et sur la fiche</li>
+  <li>Rappel anti-arnaque : lors d’un long appel avec un numéro inconnu — un rappel sur les codes SMS</li>
+  <li>Opérateur et région d’un numéro inconnu — hors ligne</li>
+  <li>Notes pour tout numéro et rappels pour rappeler ; les rappels du jour dans un bandeau au-dessus du journal</li>
+  <li>Protection anti-spam : listes autorisées et bloquées, masques, marques « spam » et « fraude » ; heures calmes — la nuit, les inconnus sonnent en silence, un rappel sous 15 minutes sonne</li>
+  <li>Éditeur de contacts intégré : nom, numéros, e-mail, travail, anniversaire et photo — sans quitter l’application</li>
+  <li>Messages (2.0) : SMS dans le composeur, ou appli SMS par défaut avec conversations et MMS ; section SMS dans la barre du bas, avec les mêmes balayages que le journal ; codes reçus par SMS d’une touche « Copier », sans Internet</li>
+  <li>Double SIM : appui long sur n’importe quel bouton d’appel ou de SMS pour choisir la carte, mention « même opérateur », choix mémorisé par numéro</li>
+  <li>Questions et réponses dans l’application même : le bouton sous une réponse ouvre le réglage concerné</li>
+  <li>Tablettes et pliables : journal et fiche contact côte à côte</li>
+  <li>Sans publicité, sans abonnement, sans fonctions payantes</li>
+  <li>Code source ouvert (licence Apache 2.0) : chaque promesse sur vos données peut être vérifiée dans le <a href="https://github.com/oedante/OgnelissDialer">code sur GitHub</a></li>
+</ul>
+
+<h2>Documents</h2>
+<ul>
+  <li><a href="/dialer/faq">Questions et réponses</a></li>
+  <li><a href="/dialer/privacy">Politique de confidentialité</a></li>
+  <li><a href="/dialer/eula">Licence (Apache 2.0)</a></li>
+  <li><a href="/dialer/terms">Conditions d’utilisation</a></li>
+  <li><a href="/dialer/licenses">Composants open source</a></li>
+  <li><a href="https://github.com/oedante/OgnelissDialer">Code source sur GitHub</a></li>
+</ul>
+
+<h2>Contact</h2>
+<p>Pour toute question sur l’application : <a href="mailto:oedante@gmail.com">oedante@gmail.com</a></p>
+
+<footer>
+<p><a href="/">Toutes les applications Ogneliss</a> · <a href="/mail/">Ogneliss Mail</a></p>
+<p>© 2026 Ermishin Oleg Andreevich</p>
+</footer>
+
+</div><!-- /lang-fr -->
+
+<script src="/dialer/lang.js" defer></script>
+
+</main>
+</body>
+</html>

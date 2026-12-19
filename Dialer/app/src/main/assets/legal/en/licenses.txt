@@ -1,0 +1,60 @@
+Open source licenses — Ogneliss Dialer
+
+The app itself
+
+Ogneliss Dialer is open source software under the Apache License 2.0.
+Copyright 2026 Ermishin Oleg.
+The license text and a plain-language summary are in "License".
+Source code: https://github.com/oedante/OgnelissDialer
+
+The notice (NOTICE) that everyone who distributes the project's code or
+versions based on it keeps:
+
+  Uses the open source project Ogneliss Dialer by Oleg Ermishin.
+  https://github.com/oedante/OgnelissDialer
+
+
+Third-party components
+
+The Application uses open source libraries. Their licences require
+attribution, which is given below.
+
+Apache License 2.0
+
+- AndroidX (Core, AppCompat, Lifecycle, Activity, Navigation, Room,
+  DataStore, WorkManager, Compose) - The Android Open Source Project
+- Kotlin and Kotlin Coroutines - JetBrains s.r.o.
+- Dagger Hilt - Google LLC
+- libphonenumber - Google LLC
+- Coil - Coil Contributors
+- Accompanist - The Android Open Source Project
+- ZXing (QR codes) - ZXing authors
+- Material Symbols (icons) - Google LLC
+- Roboto (font, built into the app) - Google Inc.
+
+Full licence text: https://www.apache.org/licenses/LICENSE-2.0
+
+Conditions of Apache 2.0 that we comply with:
+
+1. Attribution - given above and duplicated in the About section.
+2. Statement of changes - no changes were made to library source code.
+3. Preservation of licence notices - notices are preserved.
+
+Libraries remain the property of their rightsholders and are distributed
+under the terms of the licences indicated. The app's own license does not
+apply to them.
+
+
+Data
+
+The operator and region directory is built from the open exports of the
+Russian numbering plan registry (Rossvyaz).
+
+
+Name and icon
+
+The Apache License 2.0 does not grant rights to the name "Ogneliss" or to the
+app icon. The unmodified app may be shared under its name; modified
+versions should use a different name and their own icon. See "License".
+
+Android, Google Play and related marks are trademarks of Google LLC.
