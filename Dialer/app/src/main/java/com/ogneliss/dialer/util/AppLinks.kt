@@ -11,7 +11,7 @@ package com.ogneliss.dialer.util
  */
 object AppLinks {
     /** Исходный код (1.5.7: код открыт по лицензии Apache 2.0). */
-    const val SOURCE_CODE = "https://github.com/oedante/OgnelissDialer"
+    const val SOURCE_CODE = "https://github.com/OGDR/OgnelissDialer-OGDR"
 
     /**
      * Страница лицензии на сайте. Адрес прежний — /dialer/eula: по нему

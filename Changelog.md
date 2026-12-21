@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-20
+
+### Changed
+- Updated the About screen's **Source code** link to point to the OGDR GitHub repository: https://github.com/OGDR/OgnelissDialer-OGDR
+
+### Verified
+- Successfully completed the debug build.
+
 ## [1.0.0-OGDR] - 2026-12-19
 
 ### Initial OGDR Release
