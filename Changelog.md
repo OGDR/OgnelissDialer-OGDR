@@ -1,5 +1,28 @@
 # Changelog
 
+##December 21, 2026##
+
+### Performance and responsiveness
+- Optimized MMS part loading by batching provider queries in groups of up to 400 messages.
+- Optimized MMS address loading with batched provider queries.
+- Added individual-query fallbacks when batch loading fails or an individual MMS has no matching batch result.
+- Preserved existing SMS/MMS message data, attachments, addresses, and message ordering.
+- Adjusted conversation list animation timing:
+  - Enter: 100 ms
+  - Exit: 75 ms
+
+### MMS investigation
+- Investigated missing MMS content and tap-to-download links.
+- Tested the same message in Ogneliss Dialer, Cinnamon, and Google Messages.
+- All three showed unavailable or missing content for the affected message.
+- Current evidence points toward a problem with the MMS itself or its availability through Android's MMS provider, rather than an Ogneliss-specific display issue.
+- No further MMS rendering changes made. Further investigation deferred until a valid MMS can be tested.
+
+### Status
+- MMS batch-loading and fallback changes applied.
+- Missing MMS link issue remains unresolved and is not considered an Ogneliss bug yet.
+- No additional changes to MMS handling planned until further evidence is available.
+
 ## 2026-12-20
 
 ### Changed

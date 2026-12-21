@@ -258,11 +258,22 @@ fun MessagesScreen(
         roleHelp = help
     }
 
-    // Вернулись из системного окна роли или настроек — перечитать
+        // Refresh when returning from system role settings.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
+        var skipFirstResume = true
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) messagesVm.refresh()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // Original refresh disabled to avoid duplicate initial loading:
+                // messagesVm.refresh()
+
+                // MessagesViewModel.init already performs the initial load.
+                if (skipFirstResume) {
+                    skipFirstResume = false
+                } else {
+                    messagesVm.refresh()
+                }
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }

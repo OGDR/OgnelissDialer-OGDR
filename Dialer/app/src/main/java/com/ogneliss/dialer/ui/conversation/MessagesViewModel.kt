@@ -1,3 +1,4 @@
+
 package com.ogneliss.dialer.ui.conversation
 
 import android.content.Context
@@ -41,22 +42,26 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
- * РАЗДЕЛ «SMS» — СПИСОК ПЕРЕПИСОК (2.0.0).
+ * SMS SECTION — CONVERSATION LIST (2.0.0).
  *
- * Решение автора: на нижней панели — Журнал · SMS · клавиатура ·
- * Контакты. Здесь — по одной строке на переписку: последнее сообщение,
- * время, число непрочитанных. Касание — экран переписки.
+ * The bottom navigation contains Journal, SMS, Keypad, and Contacts.
+ * This screen displays one row per conversation: latest message,
+ * timestamp, and unread count. Tapping a row opens the conversation.
  *
- * ── 2.1.0: все переписки, а не только свежие ──────────────────────────────
- * Было: переписки собирались из последних [WINDOW] сообщений хранилища —
- * старые выпадали из раздела совсем. Стало: окно даёт точные данные
- * последнего сообщения (текст, карта, «Вы:»), а переписки вне окна
- * добавляются из таблицы нитей (MessageStore.threadSummaries: дата,
- * кратко последнее, прочитано ли). Непрочитанные считаются по всему
- * хранилищу (MessageStore.unreadCounts), а не по окну.
+ * 2.1.0: All conversations, not just recent ones.
  *
- * Без роли SMS читать нельзя — список пуст; экран предлагает открыть
- * приложение SMS человека и (по просьбе) вести SMS здесь.
+ * Previously, conversations were collected from the latest [WINDOW]
+ * messages in storage, so older conversations disappeared completely.
+ * Now, the recent-message window provides accurate latest-message data
+ * (text, map, "You:"), while conversations outside that window are
+ * added from the thread summary table (MessageStore.threadSummaries:
+ * date, latest snippet, and read status). Unread counts are calculated
+ * across the entire message store (MessageStore.unreadCounts), not
+ * just within the recent window.
+ *
+ * Without the SMS role, messages cannot be read and the list is empty.
+ * The screen offers the option to open the user's current SMS app and
+ * optionally use this app for SMS.
  */
 @HiltViewModel
 class MessagesViewModel @Inject constructor(
@@ -73,32 +78,34 @@ class MessagesViewModel @Inject constructor(
         const val WINDOW = 3000
 
         /**
-         * Удаление с «Отменить»: запасной срок, если сообщение так и не
-         * показалось (то же, что у журнала, DialerViewModel.UNDO_FALLBACK_MS).
+         * Undo fallback delay: used if the undo message is never displayed.
+         * Matches DialerViewModel.UNDO_FALLBACK_MS.
          */
         const val UNDO_FALLBACK_MS = 12_000L
 
-        /** Сколько ждать перечитанного списка после удаления. */
+        /** How long to wait for the refreshed list after deletion. */
         const val REFRESH_WAIT_MS = 3_000L
 
-        /** Поиск по тексту — после паузы в наборе (2.2.0). */
+        /** Text search delay after the user pauses typing (2.2.0). */
         const val SEARCH_DELAY_MS = 300L
 
         /**
-         * Переписки, удалённые с «Отменить» (2.1.0): ключ → дата последнего
-         * сообщения, которое видел человек. На весь процесс, а не на экран:
-         * ушёл из раздела в окно отмены — строки не должны вернуться.
+         * Conversations deleted with Undo (2.1.0): key to the date of the
+         * latest message the user saw. This is process-wide, not screen-wide,
+         * so conversations do not reappear if the user leaves the section
+         * during the undo period.
          */
         val hidden = MutableStateFlow<Map<String, Long>>(emptyMap())
 
         /**
-         * Удаление из хранилища — не областью экрана: человек мог уйти
-         * из приложения сразу после «Удалить», и переписка вернулась бы.
+         * Storage deletion runs outside the screen lifecycle. This prevents
+         * a conversation from returning if the user leaves the app
+         * immediately after selecting Delete.
          */
         val deletionScope = CoroutineScope(SupervisorJob())
     }
 
-    /** Одна переписка в списке. */
+    /** One conversation displayed in the list. */
     @Immutable
     data class Thread(
         val threadId: Long,
@@ -106,7 +113,7 @@ class MessagesViewModel @Inject constructor(
         val last: Message,
         val unread: Int
     ) {
-        /** Ключ строки: разговор и адрес (у старых прошивок разговора может не быть). */
+        /** Row key: conversation and address. Older devices may lack a conversation ID. */
         val key: String get() = "thread:$threadId:$address"
     }
 
@@ -115,26 +122,26 @@ class MessagesViewModel @Inject constructor(
         val loading: Boolean = true,
         val isDefaultSms: Boolean = false,
         val threads: List<Thread> = emptyList(),
-        /** Без роли SMS — приложение SMS человека (кнопка «Открыть «…»»), 2.1.0. */
+        /** Without the SMS role, the user's current SMS app (Open button), 2.1.0. */
         val companion: SmsRole.CompanionApp? = null,
-        /** С ролью — критичная беда приёма (полоса сверху), 2.1.0. */
+        /** Critical incoming-message problem when this app has the SMS role, 2.1.0. */
         val problem: SmsHealth.Problem? = null,
-        /** Полоса «разрешите автозапуск» — один раз (прошивки без проверки), 2.1.0. */
+        /** Show the allow-autostart reminder once on firmware that does not check it. */
         val autostartHint: Boolean = false,
-        /** Черновики (2.2.0): smsPinKey(адрес) → текст. */
+        /** Drafts (2.2.0): SMS address key to message body. */
         val drafts: Map<String, String> = emptyMap(),
-        /** Избранные сообщения (2.2.0), новые первыми. */
+        /** Starred messages (2.2.0), newest first. */
         val starred: List<StarredSmsEntity> = emptyList(),
-        /** Папки (2.2.0): порядок и видимость. */
+        /** Folders (2.2.0): order and visibility. */
         val folders: List<Pair<SmsFolder, Boolean>> = SmsFolders.DEFAULT,
-        /** Найденные по тексту SMS (2.2.0), новые первыми. */
+        /** Messages found by text search (2.2.0), newest first. */
         val found: List<Message> = emptyList()
     )
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state
 
-    /** Скрытые до удаления переписки — экран их не показывает. */
+    /** Conversations hidden while deletion can still be undone. */
     val pendingDeletion: StateFlow<Map<String, Long>> = hidden
 
     init {
@@ -150,15 +157,16 @@ class MessagesViewModel @Inject constructor(
         viewModelScope.launch {
             prefs.smsFolders.map(SmsFolders::parse).collect { f -> _state.update { it.copy(folders = f) } }
         }
-        // Автоудаление кодов (2.2.0): при открытии раздела — то, чему пришёл срок
+        // Automatically delete expired codes (2.2.0) when the section opens.
         viewModelScope.launch { suspendRunCatching { otpCleanup.sweep() } }
     }
 
     private var searchJob: Job? = null
 
     /**
-     * Поиск по тексту всех SMS (2.2.0): после паузы в наборе, от двух
-     * знаков. Переписки по имени и номеру ищет экран сам — здесь сообщения.
+     * Search all SMS messages by text (2.2.0): runs after the user pauses
+     * typing and requires at least two characters. The screen handles
+     * conversation name and number searches separately.
      */
     fun search(query: String) {
         searchJob?.cancel()
@@ -173,12 +181,12 @@ class MessagesViewModel @Inject constructor(
         }
     }
 
-    /** Порядок и видимость папок (2.2.0). */
+    /** Set folder order and visibility (2.2.0). */
     fun setFolders(list: List<Pair<SmsFolder, Boolean>>) {
         viewModelScope.launch { prefs.setSmsFolders(SmsFolders.encode(list)) }
     }
 
-    /** Снять отметку «избранное» (2.2.0). */
+    /** Remove a message from favorites (2.2.0). */
     fun unstar(key: String) {
         viewModelScope.launch(io) { suspendRunCatching { starredDao.delete(listOf(key)) } }
     }
@@ -211,11 +219,11 @@ class MessagesViewModel @Inject constructor(
         }
     }
 
-    /** Окно последних сообщений — точно; переписки старше — по таблице нитей. */
+    /** The recent-message window provides accurate data; older conversations come from the thread table. */
     private fun loadThreads(): List<Thread> {
         val unread = MessageStore.unreadCounts(app)
         val windowed = MessageStore.latest(app, WINDOW)
-            // Сообщение без разговора (редко, у старых прошивок) — по адресу
+            // Messages without a conversation ID (rare on older firmware) are grouped by address.
             .groupBy { if (it.threadId > 0) "t:${it.threadId}" else "a:${it.address}" }
             .map { (_, list) ->
                 val newest = list.maxBy { it.date }
@@ -249,30 +257,33 @@ class MessagesViewModel @Inject constructor(
                     unread = unread?.get(s.threadId) ?: if (s.read) 0 else 1
                 )
             }
-        if (older.isNotEmpty()) Logger.i(TAG, "Переписок вне окна последних сообщений: ${older.size}")
+        if (older.isNotEmpty()) Logger.i(TAG, "Conversations outside the recent message window: ${older.size}")
         return (windowed + older).sortedByDescending { it.last.date }
     }
 
-    /** Полоса «разрешите автозапуск»: открыли экран или закрыли — больше не показывать. */
+    /** Dismiss the allow-autostart reminder. Once dismissed, it will not appear again. */
     fun dismissAutostartHint() {
         SmsSettings.markAutostartHintDone(app)
         _state.update { it.copy(autostartHint = false) }
     }
 
     /**
-     * УДАЛЕНИЕ С «ОТМЕНИТЬ» (2.1.0).
+     * DELETE WITH UNDO (2.1.0).
      *
-     * Было: окно «Удалить переписку?» с подтверждением — и сразу из хранилища.
-     * Стало (правило автора: не объяснять, а выполнять; «Отменить» —
-     * не сообщение об ошибке): строки пропадают сразу, внизу — «Переписка
-     * удалена · Отменить» с кольцом (как удаление из журнала), из хранилища —
-     * когда сообщение погаснет. «Отменить» — строки возвращаются.
+     * Previously: a "Delete conversation?" confirmation dialog immediately
+     * deleted the conversation from storage.
      *
-     * Удалено из хранилища — [onDeleted] со списком удалённых целиком:
-     * только с них снимается закрепление и место в архиве (раньше
-     * удаления — нельзя: «Отменить» вернул бы переписку без них).
+     * Now: conversations disappear immediately. A snackbar at the bottom
+     * displays "Conversation deleted · Undo" with a countdown ring
+     * (matching deletion from the call log). Storage deletion happens only
+     * when the undo message expires. Selecting Undo restores the rows.
      *
-     * @return что выполнить по исходу сообщения: (погасло, «Отменить»)
+     * After storage deletion, [onDeleted] receives the list of conversations
+     * that were fully deleted. Only those conversations have their pinned
+     * status and archive entries removed. This is done after deletion because
+     * Undo must restore the conversation with those entries intact.
+     *
+     * @return Actions to run when the undo message expires or is cancelled.
      */
     fun deleteWithUndo(
         threads: Collection<Thread>,
@@ -294,9 +305,9 @@ class MessagesViewModel @Inject constructor(
                         if (ok) MessageNotifications.cancel(app, thread.threadId)
                         ok
                     }
-                    Logger.i(TAG, "Удаление переписок с отменой: ${deleted.size} из ${batch.size}")
+                    Logger.i(TAG, "Conversations deleted with undo: ${deleted.size} of ${batch.size}")
                     withContext(kotlinx.coroutines.Dispatchers.Main) { onDeleted(deleted) }
-                    // Ключи снимаются, когда список уже перечитан без этих строк — без мелькания
+                    // Remove hidden keys after the list refreshes without these rows, avoiding a brief reappearance.
                     refresh().join()
                     withTimeoutOrNull(REFRESH_WAIT_MS) {
                         state.first { s -> s.threads.none { it.key in marks.keys && it.last.date <= marks.getValue(it.key) } }

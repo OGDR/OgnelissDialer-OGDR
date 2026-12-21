@@ -13,6 +13,7 @@ import com.ogneliss.dialer.log.Logger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import android.os.SystemClock
 
 /**
  * ХРАНИЛИЩЕ СООБЩЕНИЙ ТЕЛЕФОНА (2.0.0): чтение и запись SMS и MMS.
@@ -73,11 +74,22 @@ object MessageStore {
      * для журнала. MMS — с адресом собеседника и признаком вложений.
      */
     fun latest(context: Context, limit: Int): List<Message> {
-        if (!SmsRole.canRead(context) || limit <= 0) return emptyList()
-        val sms = querySms(context, null, null, limit)
-        val mms = queryMms(context, null, null, limit, withParts = false)
-        return (sms + mms).sortedByDescending { it.date }.take(limit)
-    }
+    if (!SmsRole.canRead(context) || limit <= 0) return emptyList()
+
+    val smsStart = SystemClock.elapsedRealtime()
+    val sms = querySms(context, null, null, limit)
+    Logger.i(TAG, "TIMING latest SMS: ${SystemClock.elapsedRealtime() - smsStart}ms (${sms.size} messages)")
+
+    val mmsStart = SystemClock.elapsedRealtime()
+    val mms = queryMms(context, null, null, limit, withParts = false)
+    Logger.i(TAG, "TIMING latest MMS total: ${SystemClock.elapsedRealtime() - mmsStart}ms (${mms.size} messages)")
+
+    val mergeStart = SystemClock.elapsedRealtime()
+    val result = (sms + mms).sortedByDescending { it.date }.take(limit)
+    Logger.i(TAG, "TIMING latest merge: ${SystemClock.elapsedRealtime() - mergeStart}ms")
+
+    return result
+}
 
     /**
      * ПОИСК ПО ТЕКСТУ ВСЕХ SMS (2.2.0): от новых к старым, не больше [limit].
@@ -226,6 +238,26 @@ object MessageStore {
         }.orEmpty()
     }
 
+    
+    private data class MmsRow(
+        val id: Long,
+        val thread: Long,
+        val date: Long,
+        val box: Int,
+        val read: Boolean,
+        val type: Int,
+        val sub: Int?,
+        val subject: String?
+    )
+
+    private class MmsPartsBuilder {
+        val texts = ArrayList<String>()
+        val attachments = ArrayList<Message.Attachment>()
+    }
+
+    private val MMS_ADDR_URI: Uri = Uri.parse("content://mms/addr")
+    private const val MMS_BATCH_SIZE = 400
+
     private fun queryMms(
         context: Context,
         selection: String?,
@@ -233,33 +265,47 @@ object MessageStore {
         limit: Int,
         withParts: Boolean
     ): List<Message> {
-        // Только сообщения, а не служебные отчёты о доставке и прочтении
-        val sel = listOfNotNull(selection, "m_type IN ($MMS_TYPE_SEND_REQ, $MMS_TYPE_NOTIFICATION, $MMS_TYPE_RETRIEVE_CONF)")
-            .joinToString(" AND ") { "($it)" }
-        // Сначала строки, потом части и адреса: вложенный запрос при открытом курсоре
-        // на части прошивок держит базу дольше, чем нужно
-        class Row(val id: Long, val thread: Long, val date: Long, val box: Int, val read: Boolean,
-                  val type: Int, val sub: Int?, val subject: String?)
+        val sel = listOfNotNull(
+            selection,
+            "m_type IN ($MMS_TYPE_SEND_REQ, $MMS_TYPE_NOTIFICATION, $MMS_TYPE_RETRIEVE_CONF)"
+        ).joinToString(" AND ") { "($it)" }
+
+        val rowsStart = SystemClock.elapsedRealtime()
         val found = rows(
             context, MMS_URI,
             arrayOf("_id", "thread_id", "date", "msg_box", "read", "sub", "sub_cs", "m_type", "sub_id"),
             sel, args, "date DESC", limit, "Чтение MMS"
         ) { c ->
-            Row(
-                id = c.long("_id"), thread = c.long("thread_id"), date = c.long("date"),
-                box = c.int("msg_box"), read = c.int("read") != 0, type = c.int("m_type"),
+            MmsRow(
+                id = c.long("_id"),
+                thread = c.long("thread_id"),
+                date = c.long("date"),
+                box = c.int("msg_box"),
+                read = c.int("read") != 0,
+                type = c.int("m_type"),
                 sub = c.intOrNull("sub_id")?.takeIf { it >= 0 },
                 subject = c.string("sub")?.takeIf { it.isNotBlank() }
             )
         }.orEmpty()
-        return found.map { r ->
+        val rowsMs = SystemClock.elapsedRealtime() - rowsStart
+
+        val partsStart = SystemClock.elapsedRealtime()
+        val partsById = loadMmsParts(context, found.map { it.id }, withParts)
+        val partsMs = SystemClock.elapsedRealtime() - partsStart
+
+        val addressStart = SystemClock.elapsedRealtime()
+        val addressesById = loadMmsAddresses(context, found)
+        val addressMs = SystemClock.elapsedRealtime() - addressStart
+
+        val result = found.map { r ->
+            val parts = partsById[r.id] ?: ("" to emptyList())
             val outgoing = r.box != MMS_INBOX
-            val parts = parts(context, r.id, textOnly = !withParts)
+
             Message(
                 id = r.id,
                 isMms = true,
                 threadId = r.thread,
-                address = mmsAddress(context, r.id, outgoing).orEmpty(),
+                address = addressesById[r.id].orEmpty(),
                 body = parts.first,
                 date = r.date * 1000L,
                 outgoing = outgoing,
@@ -270,22 +316,170 @@ object MessageStore {
                 attachments = parts.second
             )
         }
+
+        Logger.i(
+            TAG,
+            "TIMING queryMms rows=${rowsMs}ms parts=${partsMs}ms addresses=${addressMs}ms count=${found.size}"
+        )
+        return result
     }
 
-    /** Текст и вложения MMS. [textOnly] — без вложений (для журнала: быстрее). */
-    private fun parts(context: Context, mmsId: Long, textOnly: Boolean): Pair<String, List<Message.Attachment>> {
+    /**
+     * Load MMS parts in batches instead of querying once per message.
+     * Fall back to individual queries if the provider rejects a batch.
+     */
+    private fun loadMmsParts(
+        context: Context,
+        ids: List<Long>,
+        withParts: Boolean
+    ): Map<Long, Pair<String, List<Message.Attachment>>> {
+        val result = HashMap<Long, Pair<String, List<Message.Attachment>>>()
+
+        ids.distinct().chunked(MMS_BATCH_SIZE).forEach { batch ->
+            val placeholders = batch.joinToString(",") { "?" }
+            val args = batch.map { it.toString() }.toTypedArray()
+            val builders = HashMap<Long, MmsPartsBuilder>()
+
+            val found = rows(
+                context,
+                MMS_PART_URI,
+                arrayOf("mid", "_id", "ct", "text", "name", "cl"),
+                "mid IN ($placeholders)",
+                args,
+                "mid ASC, seq ASC",
+                null,
+                "Части MMS"
+            ) { c ->
+                val mid = c.long("mid")
+                val builder = builders.getOrPut(mid) { MmsPartsBuilder() }
+                val ct = c.string("ct").orEmpty().lowercase()
+
+                when {
+                    ct == "text/plain" ->
+                        c.string("text")?.takeIf { it.isNotBlank() }?.let {
+                            builder.texts += it
+                        }
+
+                    ct == "application/smil" -> Unit
+
+                    !withParts ->
+                        builder.attachments += Message.Attachment("", ct, null)
+
+                    else ->
+                        builder.attachments += Message.Attachment(
+                            uri = ContentUris.withAppendedId(MMS_PART_URI, c.long("_id")).toString(),
+                            contentType = ct,
+                            name = c.string("name") ?: c.string("cl")
+                        )
+                }
+                Unit
+            }
+
+            if (found == null) {
+                batch.forEach { id ->
+                    result[id] = partsForOne(context, id, !withParts)
+                }
+            } else {
+                batch.forEach { id ->
+                    val builder = builders[id]
+                    result[id] = if (builder == null) {
+                        partsForOne(context, id, !withParts)
+                    } else {
+                        builder.texts.joinToString("\n") to builder.attachments
+                    }
+                }
+            }
+        }
+
+        return result
+    }
+
+    /**
+     * Load MMS addresses in batches, separating incoming and outgoing messages.
+     * Fall back to individual queries if the provider rejects a batch.
+     */
+    private fun loadMmsAddresses(
+        context: Context,
+        messages: List<MmsRow>
+    ): Map<Long, String> {
+        val result = HashMap<Long, String>()
+
+        listOf(false, true).forEach { outgoing ->
+            val ids = messages
+                .filter { (it.box != MMS_INBOX) == outgoing }
+                .map { it.id }
+                .distinct()
+
+            val type = if (outgoing) ADDR_TO else ADDR_FROM
+
+            ids.chunked(MMS_BATCH_SIZE).forEach { batch ->
+                val placeholders = batch.joinToString(",") { "?" }
+                val args = (batch.map { it.toString() } + type.toString()).toTypedArray()
+
+                val found = rows(
+                    context,
+                    MMS_ADDR_URI,
+                    arrayOf("msg_id", "address", "type"),
+                    "msg_id IN ($placeholders) AND type = ?",
+                    args,
+                    null,
+                    null,
+                    "Адреса MMS"
+                ) { c ->
+                    val address = c.string("address")
+                        ?.takeIf { it.isNotBlank() && it != INSERT_ADDRESS_TOKEN }
+
+                    address?.let { c.long("msg_id") to it }
+                }
+
+                if (found == null) {
+                    batch.forEach { id ->
+                        mmsAddressForOne(context, id, outgoing)?.let {
+                            result[id] = it
+                        }
+                    }
+                } else {
+                    found.forEach { (id, address) ->
+                        if (id !in result) {
+                        result[id] = address
+                       }
+                    }
+                }
+            }
+        }
+
+        return result
+    }
+
+    /** Original individual parts lookup, retained as a compatibility fallback. */
+    private fun partsForOne(
+        context: Context,
+        mmsId: Long,
+        textOnly: Boolean
+    ): Pair<String, List<Message.Attachment>> {
         val texts = ArrayList<String>()
         val attachments = ArrayList<Message.Attachment>()
+
         rows(
-            context, MMS_PART_URI,
+            context,
+            MMS_PART_URI,
             arrayOf("_id", "ct", "text", "name", "cl"),
-            "mid = ?", arrayOf(mmsId.toString()), "seq ASC", null, "Части MMS"
+            "mid = ?",
+            arrayOf(mmsId.toString()),
+            "seq ASC",
+            null,
+            "Части MMS"
         ) { c ->
             val ct = c.string("ct").orEmpty().lowercase()
+
             when {
-                ct == "text/plain" -> c.string("text")?.takeIf { it.isNotBlank() }?.let { texts += it }
+                ct == "text/plain" ->
+                    c.string("text")?.takeIf { it.isNotBlank() }?.let { texts += it }
+
                 ct == "application/smil" -> Unit
+
                 textOnly -> attachments += Message.Attachment("", ct, null)
+
                 else -> attachments += Message.Attachment(
                     uri = ContentUris.withAppendedId(MMS_PART_URI, c.long("_id")).toString(),
                     contentType = ct,
@@ -294,19 +488,33 @@ object MessageStore {
             }
             Unit
         }
+
         return texts.joinToString("\n") to attachments
     }
 
-    /** Собеседник MMS: отправитель входящего, первый получатель исходящего. */
-    private fun mmsAddress(context: Context, mmsId: Long, outgoing: Boolean): String? {
+    /** Original individual address lookup, retained as a compatibility fallback. */
+    private fun mmsAddressForOne(
+        context: Context,
+        mmsId: Long,
+        outgoing: Boolean
+    ): String? {
         val type = if (outgoing) ADDR_TO else ADDR_FROM
+
         return rows(
-            context, Uri.parse("content://mms/$mmsId/addr"),
+            context,
+            Uri.parse("content://mms/$mmsId/addr"),
             arrayOf("address", "type"),
-            "type = ?", arrayOf(type.toString()), null, null, "Адрес MMS"
-        ) { c -> c.string("address")?.takeIf { it.isNotBlank() && it != INSERT_ADDRESS_TOKEN } }
-            ?.firstOrNull()
+            "type = ?",
+            arrayOf(type.toString()),
+            null,
+            null,
+            "Адрес MMS"
+        ) { c ->
+            c.string("address")
+                ?.takeIf { it.isNotBlank() && it != INSERT_ADDRESS_TOKEN }
+        }?.firstOrNull()
     }
+   
 
     // ═══════════════════════════════════════════════════════════════════════
     // СПИСОК ПЕРЕПИСОК ЦЕЛИКОМ (2.1.0)
