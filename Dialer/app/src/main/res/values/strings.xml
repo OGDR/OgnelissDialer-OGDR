@@ -1095,7 +1095,7 @@
     <string name="settings_vibrate_on_end_text">A vibration when a conversation is over</string>
     <string name="keywords_vibrate_on_end">vibration, vibrate, call end, hang up, finished, feedback</string>
     <string name="call_photo_width">Full width</string>
-    <string name="settings_section_icons">SMS and Contacts shortcuts</string>
+    <string name="settings_section_icons">Add Contacts app to app drawer</string>
     <string name="settings_section_icons_text">Separate icons in the app list — for the home screen, dock or a folder</string>
     <string name="keywords_section_icons">icon shortcut separate app list dock folder launcher home screen sms contacts phone</string>
     <string name="number_payphone">Payphone</string>
