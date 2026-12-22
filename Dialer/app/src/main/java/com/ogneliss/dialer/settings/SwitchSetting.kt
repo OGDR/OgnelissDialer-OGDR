@@ -61,7 +61,7 @@ enum class SwitchSetting(
     /** Подписи под кнопками по всему приложению. */
     BUTTON_LABELS("button_labels", { true }),
     /** Отдельные значки «SMS» и «Контакты» (2.6.0): повторяет то, что хранит Android. */
-    SECTION_ICONS("section_icons", { false }),
+    SECTION_ICONS("section_icons", { true }),
     /**
      * «Не поворачивать экран» (2.9.16, форум 4PDA, lir44). Копия — в OrientationLock:
      * окнам ориентация нужна до первого кадра, без ожидания DataStore.
