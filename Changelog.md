@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+- Renamed the contacts and messaging app drawer switch.
+- Enabled the switch by default on fresh installs.
+
 ##December 21, 2026##
 
 ### Performance and responsiveness
