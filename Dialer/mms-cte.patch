@@ -1,0 +1,115 @@
+cat > mms-cte.patch <<'PATCH'
+--- a/app/src/main/java/com/ogneliss/dialer/sms/mms/MmsPdu.kt
++++ b/app/src/main/java/com/ogneliss/dialer/sms/mms/MmsPdu.kt
+@@ -1,4 +1,5 @@
+     private const val P_CONTENT_LOCATION = 0x8E
+     private const val P_CONTENT_ID = 0xC0
++    private const val P_CONTENT_TRANSFER_ENCODING = 0xC8
+
+     // ── Параметры типа содержимого ─────────────────────────────────────────
+@@ -1,4 +1,5 @@
+             val ct = r.readContentType()
+             var contentId: String? = null
+             var contentLocation: String? = null
++            var transferEncoding: String? = null
+             while (r.position < headersEnd) {
+@@ -1,3 +1,5 @@
+                     P_CONTENT_ID -> contentId = r.readQuotedOrText()
+                     P_CONTENT_LOCATION -> contentLocation = r.readTextString()
++                    P_CONTENT_TRANSFER_ENCODING ->
++                        transferEncoding = r.readTextString().trim().lowercase()
+                     else -> r.skipValue()
+@@ -1,3 +1,4 @@
+             r.position = headersEnd
+-            val data = r.readBytes(dataLength.coerceAtMost(r.remaining()))
++            val rawData = r.readBytes(dataLength.coerceAtMost(r.remaining()))
++            val data = decodeTransferEncoding(rawData, transferEncoding)
+             parts += Part(
+@@ -1,4 +1,85 @@
+         return parts
+     }
+
++    private fun decodeTransferEncoding(data: ByteArray, encoding: String?): ByteArray =
++        when (encoding) {
++            "base64" -> decodeBase64(data)
++            "quoted-printable" -> decodeQuotedPrintable(data)
++            else -> data
++        }
++
++    private fun decodeBase64(data: ByteArray): ByteArray {
++        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
++        val values = IntArray(128) { -1 }
++        alphabet.forEachIndexed { index, char -> values[char.code] = index }
++
++        val input = data.mapNotNull { byte ->
++            val char = (byte.toInt() and 0xFF).toChar()
++            if (char == ' ' || char == '\t' || char == '\r' || char == '\n') null
++            else char
++        }
++
++        val paddingStart = input.indexOf('=').let { if (it < 0) input.size else it }
++        val padding = input.size - paddingStart
++        require(padding <= 2 && input.drop(paddingStart).all { it == '=' }) {
++            "Invalid Base64 padding"
++        }
++        val remainder = paddingStart % 4
++        require(remainder != 1) { "Invalid Base64 length" }
++        if (padding > 0) {
++            require(input.size % 4 == 0 &&
++                ((padding == 1 && remainder == 3) || (padding == 2 && remainder == 2))) {
++                "Invalid Base64 padding"
++            }
++        }
++
++        val output = ByteArrayOutputStream()
++        var buffer = 0
++        var bits = 0
++        for (index in 0 until paddingStart) {
++            val char = input[index]
++            require(char.code < values.size && values[char.code] >= 0) {
++                "Invalid Base64 character"
++            }
++            buffer = (buffer shl 6) or values[char.code]
++            bits += 6
++            if (bits >= 8) {
++                bits -= 8
++                output.write((buffer shr bits) and 0xFF)
++            }
++        }
++        return output.toByteArray()
++    }
++
++    private fun decodeQuotedPrintable(data: ByteArray): ByteArray {
++        val output = ByteArrayOutputStream(data.size)
++        var index = 0
++        while (index < data.size) {
++            val value = data[index].toInt() and 0xFF
++            if (value != '='.code) {
++                output.write(value)
++                index++
++                continue
++            }
++
++            require(index + 1 < data.size)
++            when (data[index + 1].toInt() and 0xFF) {
++                '\n'.code -> index += 2
++                '\r'.code -> {
++                    require(index + 2 < data.size &&
++                        (data[index + 2].toInt() and 0xFF) == '\n'.code)
++                    index += 3
++                }
++                else -> {
++                    require(index + 2 < data.size)
++                    val high = (data[index + 1].toInt() and 0xFF).toChar().digitToIntOrNull(16)
++                    val low = (data[index + 2].toInt() and 0xFF).toChar().digitToIntOrNull(16)
++                    require(high != null && low != null)
++                    output.write((high shl 4) or low)
++                    index += 3
++                }
++            }
++        }
++        return output.toByteArray()
++    }
++
+     // ═══════════════════════════════════════════════════════════════════════
+PATCH

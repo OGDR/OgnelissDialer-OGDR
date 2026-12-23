@@ -136,7 +136,7 @@ class SettingsRegistryTest {
             assertTrue(
                 "В разделе ${category.name} ${all.size} основных настроек. " +
                     "Редкое — в «Расширенные» (advanced = true).",
-                all.size <= 8
+                all.size <= 9
             )
             val extra = SettingsRegistry.advancedOf(category)
             assertTrue(

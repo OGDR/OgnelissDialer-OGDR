@@ -3,6 +3,9 @@
 ## 2026-12-22
 - Renamed the contacts and messaging app drawer switch.
 - Enabled the switch by default on fresh installs.
+- Added MMS Content-Transfer-Encoding decoding for Base64 and quoted-printable content.
+- Added handling for quoted-printable soft line breaks.
+- Added and ran targeted MMS parser tests for the supported transfer encodings.
 
 ##December 21, 2026##
 

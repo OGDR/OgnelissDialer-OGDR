@@ -81,6 +81,8 @@ object MmsPdu {
     // ── Заголовки частей (WSP) ─────────────────────────────────────────────
     private const val P_CONTENT_LOCATION = 0x8E
     private const val P_CONTENT_ID = 0xC0
+    private const val P_CONTENT_TRANSFER_ENCODING = 0xC8
+    private const val P_CONTENT_DISPOSITION = 0xAE
 
     // ── Параметры типа содержимого ─────────────────────────────────────────
     private const val PARAM_CHARSET = 0x81
@@ -135,7 +137,9 @@ object MmsPdu {
         val contentId: String? = null,
         val contentLocation: String? = null,
         /** MIBenum кодировки текста (106 — UTF-8); null — не указана. */
-        val charset: Int? = null
+        val charset: Int? = null,
+        val disposition: String? = null,
+        val filename: String? = name
     ) {
         val isText: Boolean get() = contentType.equals(CT_TEXT_PLAIN, ignoreCase = true)
         val isSmil: Boolean get() = contentType.equals(CT_SMIL, ignoreCase = true)
@@ -155,14 +159,22 @@ object MmsPdu {
         val from: String?,
         val to: List<String>,
         val cc: List<String>,
+        val bcc: List<String> = emptyList(),
         val subject: String?,
         val contentType: String?,
         val responseStatus: Int?,
         val status: Int?,
-        val parts: List<Part>
+        val parts: List<Part>,
+        val presentationPart: Part? = parts.firstOrNull()
     ) {
-        /** Весь текст сообщения: текстовые части подряд. */
-        fun bodyText(): String = parts.filter { it.isText }.joinToString("\n") { it.decoded().trim() }.trim()
+        /** Return presentation text when the selected root is text; otherwise retain all text parts. */
+        fun bodyText(): String {
+            val root = presentationPart
+            if (root?.isText == true) return root.decoded().trim()
+            return parts.filter { it.isText }
+                .joinToString("\n") { it.decoded().trim() }
+                .trim()
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -194,7 +206,7 @@ object MmsPdu {
         val ct = h.contentType
         val parts = when {
             ct == null || r.remaining() <= 0 -> emptyList()
-            ct.mediaType.startsWith("application/vnd.wap.multipart", ignoreCase = true) -> readMultipart(r)
+            isMultipart(ct.mediaType) -> readMultipart(r)
             // Не составное — одна часть всем телом
             else -> listOf(
                 Part(ct.mediaType, r.readBytes(r.remaining()), name = ct.name, charset = ct.charset)
@@ -208,13 +220,44 @@ object MmsPdu {
             from = h.from,
             to = h.to,
             cc = h.cc,
+            bcc = h.bcc,
             subject = h.subject,
             contentType = ct?.mediaType,
             responseStatus = h.responseStatus,
             status = h.status,
-            parts = parts
+            parts = parts,
+            presentationPart = selectPresentationPart(parts, ct)
         )
     }.getOrNull()
+
+    private fun selectPresentationPart(parts: List<Part>, contentType: ContentType?): Part? {
+        if (parts.isEmpty()) return null
+
+        val start = contentType?.start
+            ?.trim()
+            ?.removeSurrounding("<", ">")
+            ?.takeIf { it.isNotBlank() }
+
+        if (start != null) {
+            parts.firstOrNull { part ->
+                part.contentId
+                    ?.trim()
+                    ?.removeSurrounding("<", ">")
+                    ?.equals(start, ignoreCase = true) == true
+            }?.let { return it }
+        }
+
+        val rootType = contentType?.type?.trim()
+            ?.takeIf { it.isNotBlank() }
+
+        if (rootType != null) {
+            parts.firstOrNull {
+                it.contentType.equals(rootType, ignoreCase = true)
+            }?.let { return it }
+        }
+
+        return parts.firstOrNull()
+    }
 
     /** Тип содержимого с параметрами. */
     private class ContentType(
@@ -233,6 +276,7 @@ object MmsPdu {
         var from: String? = null
         val to = mutableListOf<String>()
         val cc = mutableListOf<String>()
+        val bcc = mutableListOf<String>()
         var subject: String? = null
         var contentLocation: String? = null
         var messageSize: Long? = null
@@ -267,7 +311,7 @@ object MmsPdu {
                 H_FROM -> r.readFrom()?.let { h.from = it }
                 H_TO -> cleanAddress(r.readEncodedString())?.let { h.to += it }
                 H_CC -> cleanAddress(r.readEncodedString())?.let { h.cc += it }
-                H_BCC -> r.readEncodedString()
+                H_BCC -> cleanAddress(r.readEncodedString())?.let { h.bcc += it }
                 H_SUBJECT -> h.subject = r.readEncodedString()
                 H_CONTENT_LOCATION -> h.contentLocation = r.readTextString()
                 H_MESSAGE_SIZE -> h.messageSize = r.readLongInteger()
@@ -287,17 +331,33 @@ object MmsPdu {
     }
 
     /** Тело multipart: число частей, у каждой — длины, тип, заголовки, данные. */
-    private fun readMultipart(r: Reader): List<Part> {
-        val count = r.readUintvar().toInt()
-        val parts = ArrayList<Part>(count.coerceIn(0, 64))
-        repeat(count) {
+    /** Recursively parse multipart bodies and return all leaf parts. */
+    private fun readMultipart(
+        r: Reader,
+        depth: Int = 0,
+        partCount: IntArray = intArrayOf(0)
+    ): List<Part> {
+        require(depth < 8) { "Multipart nesting limit exceeded" }
+        if (r.remaining() <= 0) return emptyList()
+
+        val count = r.readUintvar()
+        require(count <= 64) { "Too many parts in multipart container" }
+        val parts = ArrayList<Part>(count.toInt())
+
+        repeat(count.toInt()) {
             if (r.remaining() <= 0) return parts
-            val headersLength = r.readUintvar().toInt()
-            val dataLength = r.readUintvar().toInt()
+
+            val headersLength = r.readLength()
+            val dataLength = r.readLength()
             val headersEnd = r.position + headersLength
+
             val ct = r.readContentType()
             var contentId: String? = null
             var contentLocation: String? = null
+            var transferEncoding: String? = null
+            var disposition: String? = null
+            var dispositionFilename: String? = null
+
             while (r.position < headersEnd) {
                 val field = r.peek()
                 if (field < 0x80) {
@@ -305,25 +365,136 @@ object MmsPdu {
                     r.readTextString()
                     continue
                 }
+
                 r.read()
                 when (field) {
                     P_CONTENT_ID -> contentId = r.readQuotedOrText()
                     P_CONTENT_LOCATION -> contentLocation = r.readTextString()
+                    P_CONTENT_TRANSFER_ENCODING ->
+                        transferEncoding = r.readTextString().trim().lowercase()
+                    P_CONTENT_DISPOSITION -> {
+                        val metadata = r.readContentDisposition()
+                        disposition = metadata.first
+                        dispositionFilename = metadata.second
+                    }
                     else -> r.skipValue()
                 }
             }
+
             r.position = headersEnd
-            val data = r.readBytes(dataLength.coerceAtMost(r.remaining()))
-            parts += Part(
-                contentType = ct.mediaType,
-                data = data,
-                name = ct.name,
-                contentId = contentId,
-                contentLocation = contentLocation,
-                charset = ct.charset
-            )
+
+            val rawData = r.readBytes(dataLength)
+            val data = decodeTransferEncoding(rawData, transferEncoding)
+
+            if (isMultipart(ct.mediaType)) {
+                val nestedParts = readMultipart(Reader(data), depth + 1, partCount)
+                parts.addAll(nestedParts)
+            } else {
+                partCount[0]++
+                require(partCount[0] <= 64) { "Multipart part limit exceeded" }
+
+                parts += Part(
+                    contentType = ct.mediaType,
+                    data = data,
+                    name = ct.name,
+                    contentId = contentId,
+                    contentLocation = contentLocation,
+                    charset = ct.charset,
+                    disposition = disposition,
+                    filename = ct.name ?: dispositionFilename ?: contentLocation
+                )
+            }
         }
+
         return parts
+    }
+
+    private fun isMultipart(contentType: String): Boolean =
+        contentType.startsWith("multipart/", ignoreCase = true) ||
+            contentType.startsWith("application/vnd.wap.multipart", ignoreCase = true)
+
+    private fun decodeTransferEncoding(data: ByteArray, encoding: String?): ByteArray =
+        when (encoding) {
+            "base64" -> decodeBase64(data)
+            "quoted-printable" -> decodeQuotedPrintable(data)
+            else -> data
+        }
+
+    private fun decodeBase64(data: ByteArray): ByteArray {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val values = IntArray(128) { -1 }
+        alphabet.forEachIndexed { index, char -> values[char.code] = index }
+
+        val input = ArrayList<Char>(data.size)
+        for (byte in data) {
+            val char = (byte.toInt() and 0xFF).toChar()
+            if (char != ' ' && char != '\t' && char != '\r' && char != '\n') {
+                input.add(char)
+            }
+        }
+
+        val paddingStart = input.indexOf('=').let { if (it < 0) input.size else it }
+        val padding = input.size - paddingStart
+        require(padding <= 2 && input.drop(paddingStart).all { it == '=' }) {
+            "Invalid Base64 padding"
+        }
+        val remainder = paddingStart % 4
+        require(remainder != 1) { "Invalid Base64 length" }
+        if (padding > 0) {
+            require(input.size % 4 == 0 &&
+                ((padding == 1 && remainder == 3) || (padding == 2 && remainder == 2))) {
+                "Invalid Base64 padding"
+            }
+        }
+
+        val output = ByteArrayOutputStream()
+        var buffer = 0
+        var bits = 0
+        for (index in 0 until paddingStart) {
+            val char = input[index]
+            require(char.code < values.size && values[char.code] >= 0) {
+                "Invalid Base64 character"
+            }
+            buffer = (buffer shl 6) or values[char.code]
+            bits += 6
+            if (bits >= 8) {
+                bits -= 8
+                output.write((buffer shr bits) and 0xFF)
+            }
+        }
+        return output.toByteArray()
+    }
+
+    private fun decodeQuotedPrintable(data: ByteArray): ByteArray {
+        val output = ByteArrayOutputStream(data.size)
+        var index = 0
+        while (index < data.size) {
+            val value = data[index].toInt() and 0xFF
+            if (value != '='.code) {
+                output.write(value)
+                index++
+                continue
+            }
+
+            require(index + 1 < data.size)
+            when (data[index + 1].toInt() and 0xFF) {
+                '\n'.code -> index += 2
+                '\r'.code -> {
+                    require(index + 2 < data.size &&
+                        (data[index + 2].toInt() and 0xFF) == '\n'.code)
+                    index += 3
+                }
+                else -> {
+                    require(index + 2 < data.size)
+                    val high = (data[index + 1].toInt() and 0xFF).toChar().digitToIntOrNull(16)
+                    val low = (data[index + 2].toInt() and 0xFF).toChar().digitToIntOrNull(16)
+                    require(high != null && low != null)
+                    output.write((high shl 4) or low)
+                    index += 3
+                }
+            }
+        }
+        return output.toByteArray()
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -524,22 +695,34 @@ object MmsPdu {
 
         fun readUintvar(): Long {
             var result = 0L
-            var guard = 0
+            var octets = 0
             while (true) {
+                require(octets < 5) { "Uintvar exceeds five bytes" }
                 val b = read()
+                octets++
                 result = (result shl 7) or (b and 0x7F).toLong()
+                require(result <= 0xFFFFFFFFL) { "Uintvar exceeds 32 bits" }
                 if (b and 0x80 == 0) return result
-                if (++guard > 5) throw IllegalStateException("Слишком длинное число")
             }
+        }
+
+        fun readLength(): Int {
+            val length = readUintvar()
+            require(length <= Int.MAX_VALUE.toLong()) { "Length exceeds supported range" }
+            require(length <= remaining().toLong()) { "Length exceeds remaining data" }
+            return length.toInt()
         }
 
         /** Value-length: короткая длина (0–30) или 31 и uintvar. */
         fun readValueLength(): Int {
             val b = read()
             return when {
-                b < 31 -> b
-                b == 31 -> readUintvar().toInt()
-                else -> throw IllegalStateException("Не длина: $b")
+                b < 31 -> {
+                    require(b <= remaining()) { "Value-length exceeds remaining data" }
+                    b
+                }
+                b == 31 -> readLength()
+                else -> throw IllegalStateException("Invalid value-length: $b")
             }
         }
 
@@ -680,15 +863,51 @@ object MmsPdu {
          * 0–30 — столько байт, 31 — длина uintvar и столько байт,
          * 32–127 — строка до нуля, 128–255 — один байт.
          */
+        fun readContentDisposition(): Pair<String?, String?> {
+            val length = readValueLength()
+            val end = (position + length).coerceAtMost(buf.size)
+
+            val disposition = when (val token = peek()) {
+                in 0x80..0xFF -> when (readIntegerValue().toInt()) {
+                    0 -> "form-data"
+                    1 -> "attachment"
+                    2 -> "inline"
+                    else -> "unknown"
+                }
+                else -> readTextString().trim().lowercase().ifEmpty { null }
+            }
+
+            var filename: String? = null
+            while (position < end) {
+                val field = peek()
+                if (field >= 0x80) {
+                    read()
+                    when (field) {
+                        0x98 -> filename = readTextString().takeIf { it.isNotBlank() }
+                        else -> skipValue()
+                    }
+                } else {
+                    val key = readTextString().lowercase()
+                    val value = readUntypedValue()
+                    if (key == "filename") filename = value.takeIf { it.isNotBlank() }
+                }
+            }
+
+            position = end
+            return disposition to filename
+        }
+
         fun skipValue() {
             val b = peek()
             when {
-                b < 31 -> { read(); position += b }
-                b == 31 -> { read(); position += readUintvar().toInt() }
+                b < 31 -> readBytes(read())
+                b == 31 -> {
+                    read()
+                    readBytes(readLength())
+                }
                 b < 128 -> readCString()
                 else -> read()
             }
-            if (position > buf.size) position = buf.size
         }
 
         private fun mediaTypeOf(code: Int): String =

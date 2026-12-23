@@ -45,7 +45,7 @@ class SwitchSettingTest {
         Triple("large_buttons", "large_buttons", false),
         Triple("show_photo", "show_photo", true),
         Triple("button_labels", "button_labels", true),
-        Triple("section_icons", "section_icons", false),
+        Triple("section_icons", "section_icons", true),
         Triple("colored_call_arrows", "colored_call_arrows", true),
         Triple("call_log_duration", "call_log_duration", false),
         Triple("messengers_any_number", "messengers_any_number", false),
@@ -87,6 +87,7 @@ class SwitchSettingTest {
         // Новые после 2.9.13 — со своими умолчаниями
         val added = mapOf(
             "call_notification_number_type" to true, "lock_portrait" to false,
+            "in_call_key_tones" to true,
             // 2.9.36: кнопка вызова поверх приложений (CallBubble)
             "call_bubble" to true,
             // 2.9.36: номер и «сколько прошло» в строке журнала
